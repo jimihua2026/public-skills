@@ -1,0 +1,4 @@
+interface:
+  display_name: "日文宝可梦卡收藏册"
+  short_description: "核对日文宝可梦卡版本和客串，制作离线图鉴、收藏清单与灰度占位卡"
+  default_prompt: "用 $ptcg-jp-binder 帮我整理小锯鳄进化组的日文实体卡，包含超级大力鳄和客串，检查后交付三份文件。"

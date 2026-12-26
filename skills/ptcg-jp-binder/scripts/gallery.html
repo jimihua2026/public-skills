@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日文卡图鉴</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f7fb;color:#17364c;font:15px/1.55 "Microsoft YaHei",sans-serif}
+main{max-width:1420px;width:94%;margin:auto}
+header{padding:26px 0 12px}h1{font-size:clamp(25px,4vw,38px);margin:4px 0}
+header b,em,strong{font:700 15px Consolas,monospace;color:#135679}
+p{margin:5px 0;color:#475f72}nav{position:sticky;top:0;background:#f2f7fbfa;z-index:1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px 0;border-bottom:1px solid #cbdfeb}
+button,input{font:inherit;color:inherit;border:1px solid #cedfe8;border-radius:9px;background:white;padding:8px 12px;cursor:pointer}
+input{flex:1;min-width:160px;cursor:text}
+button[aria-pressed=true]{background:#125e86;color:white;border-color:#125e86}button:hover{border-color:#3783ad}
+section{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(204px,46%),1fr));gap:14px;padding:15px 0 30px}
+article{background:white;border:1px solid #d1e3ec;border-radius:13px;padding:12px;display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+article div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:13px;margin-bottom:8px}
+article small{color:#496a82}
+strong{font-size:16px;margin:8px 0 3px}
+article p{font-size:13px;margin:5px 0 12px}
+article span{color:#805037;background:#fff0e3;padding:2px 6px;border-radius:5px;font-size:12px}
+article button{width:100%;overflow:hidden;aspect-ratio:0.716;padding:0;border:none;display:block;background:#f1f6f9}
+img{width:100%;height:100%;object-fit:contain;display:block}
+.left,.right{object-fit:cover}.left{object-position:left}.right{object-position:right}
+a{color:#146597;text-underline-offset:3px;margin-right:12px}article footer{margin-top:auto;font-size:13px}
+dialog{border:0;border-radius:14px;padding:16px;max-width:min(96vw,800px);color:inherit;background:#fff}
+dialog::backdrop{background:#102838d9}dialog img{width:min(80vw,45vh);height:auto;aspect-ratio:.716;margin:8px auto}
+dialog button{float:right}dialog p{font-size:14px;clear:both}#count{padding:10px 0 0;color:#47697e}
+body>footer{background:#e1eef5;font-size:13px;padding:20px 4% 36px}
+@media(max-width:540px){section{gap:7px}article{padding:7px}article footer{font-size:12px}input{flex-basis:100%}strong{font-size:14px}button,input{font-size:13px;padding:6px}header{padding-top:18px}article b{font-size:13px}}
+</style>
+<main><header><b id="years"></b><h1></h1><p id="intro"></p><p>按日本发行时间排列。点击卡图放大。同号异闪可能共用参考图，请按版本与标志核对实卡。</p></header>
+<nav><input type="search" placeholder="搜索卡号、系列、卡名或版本" aria-label="搜索卡片" id="q"></nav>
+<div id="count" aria-live="polite"></div><section id="list"></section></main>
+<dialog id="detail"><button autofocus id="close">关闭</button><strong id="title"></strong><img id="big" alt="卡图"><p id="desc"></p><div id="src"></div></dialog>
+<footer>逐卡来源见各卡片下方链接，打开外部来源需要联网。部分早期中文卡名为译名。极小背景客串可能有遗漏。卡图版权归原权利人所有。</footer>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>
+const el=id=>document.getElementById(id), {title,groups,asof,cards}=JSON.parse(el('data').textContent)
+const images=@@IMAGES@@
+const total=cards.length, main=cards.filter(c=>c.group!=='另列').length
+const years=cards.map(c=>c.year)
+const nav=document.querySelector('nav'), list=el('list'), q=el('q')
+let group=''
+function add(p,t,s){const o=document.createElement(t);o.textContent=s||'';p.append(o);return o}
+document.title=title+' · 日文卡图鉴'
+document.querySelector('h1').textContent=title
+el('years').textContent='JP　/　'+Math.min(...years)+'–'+Math.max(...years)
+el('intro').textContent='主清单 '+main+' 张'+(main===total?'':'，另列 '+(total-main)+' 张')+'　·　核对日期 '+asof
+function links(p,c){
+ for(const [url,s] of [[c.url,'卡片资料'],[c.more,'补充资料']]){
+  if(!url)continue
+  const a=add(p,'a',s);a.href=url;a.target='_blank';a.rel='noopener noreferrer'
+ }
+}
+function photo(im,c){im.className=c.half;im.alt=c.name;im.src=images[c.img]}
+function render(){
+ const terms=q.value.toLowerCase().trim().split(/\s+/)
+ const matches=cards.filter(c=>(!group||c.group===group)&&terms.every(t=>[c.id,c.date,c.group,c.target,c.zh,c.name,c.code,c.no,c.finish,c.title,c.note,c.aliases,c.name.startsWith('メガ')?c.zh.replace('超级','mega'):''].join(' ').toLowerCase().includes(t)))
+ el('count').textContent='显示 '+matches.length+' / '+total+' 张'
+ list.replaceChildren()
+ if(!matches.length)add(list,'p','没有符合条件的卡片，请更换关键词或分类。')
+ for(const c of matches){
+  const a=add(list,'article'),line=add(a,'div'),b=add(a,'button'),im=add(b,'img')
+  const d=c.date.slice(4,6),label=c.no.endsWith('/'+c.code)?c.no:c.code+' '+c.no
+  add(line,'em',c.id);add(line,'small',c.year+(d==='00'?'':'.'+d));add(line,'span',c.finish)
+  im.loading='lazy';photo(im,c);b.setAttribute('aria-label','放大 '+c.id+' '+c.zh)
+  add(a,'strong',label);add(a,'b',c.zh);add(a,'small',c.name).lang='ja'
+  add(a,'p',(c.group==='客串'?c.target+' · ':c.group==='另列'?'另列 · ':'')+c.note.replace(/^【.*?】/,''))
+  links(add(a,'footer'),c)
+  b.onclick=()=>{photo(el('big'),c);el('title').textContent=[c.id,label,c.finish].join('　')
+   el('desc').textContent=[c.zh,c.name,c.title,c.note.replace(/^【.*?】/,'')].join('　')
+   el('src').replaceChildren();links(el('src'),c);el('detail').showModal()}
+ }
+}
+for(const g of ['',...groups]){
+ const b=document.createElement('button');b.dataset.f=g;b.setAttribute('aria-pressed',String(!g))
+ b.textContent=(g||'全部')+' '+cards.filter(c=>!g||c.group===g).length
+ nav.insertBefore(b,q)
+ b.onclick=()=>{group=g;for(const n of nav.querySelectorAll('button'))n.setAttribute('aria-pressed',String(n===b));q.value='';render();scrollTo(0,0)}
+}
+q.oninput=()=>{render();scrollTo(0,0)}
+el('close').onclick=()=>el('detail').close()
+el('detail').onclick=e=>{if(e.target===el('detail'))el('detail').close()}
+render()
+</script></html>
